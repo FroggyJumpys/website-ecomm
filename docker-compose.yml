@@ -1,5 +1,5 @@
-# Local development database for BaDekor.
-# Start with: docker compose up -d db
+# Local development services for BaDekor.
+# Start with: docker compose up -d db redis
 # The credentials here are for local development only and match server/.env.example.
 
 services:
@@ -21,6 +21,22 @@ services:
       test: ['CMD-SHELL', 'pg_isready -U ba_dekor -d ba_dekor']
       interval: 5s
       timeout: 5s
+      retries: 10
+
+  # Catalogue cache (step 05d). Pure cache: no persistence, bounded memory,
+  # least-recently-used eviction. Losing it only costs a few database reads.
+  redis:
+    image: redis:8-alpine
+    container_name: ba_dekor-redis
+    restart: unless-stopped
+    command: ['redis-server', '--save', '', '--appendonly', 'no', '--maxmemory', '128mb', '--maxmemory-policy', 'allkeys-lru']
+    ports:
+      # Overridable like the database port (set REDIS_PORT=6380 in .env).
+      - '${REDIS_PORT:-6379}:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
       retries: 10
 
 volumes:
