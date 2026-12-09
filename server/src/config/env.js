@@ -85,6 +85,24 @@ const schema = z.object({
     .min(1)
     .max(24 * 60)
     .default(120),
+
+  /**
+   * Redis cache for public catalogue reads (step 05d). The cache is active only
+   * when REDIS_URL is set and CACHE_ENABLED is not `false`; otherwise the API
+   * reads straight from PostgreSQL. An empty `REDIS_URL=` counts as unset.
+   * Every entry has a TTL, so a missed invalidation is bounded by it.
+   */
+  REDIS_URL: z
+    .union([z.literal(''), z.string().regex(/^rediss?:\/\//, 'must start with redis:// or rediss://')])
+    .optional()
+    .transform((value) => value || undefined),
+  CACHE_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  CACHE_TTL_TAXONOMY_SECONDS: z.coerce.number().int().min(1).max(86400).default(600),
+  CACHE_TTL_PRODUCT_LIST_SECONDS: z.coerce.number().int().min(1).max(86400).default(60),
+  CACHE_TTL_PRODUCT_DETAIL_SECONDS: z.coerce.number().int().min(1).max(86400).default(120),
 });
 
 /**
